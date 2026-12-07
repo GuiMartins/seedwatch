@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seedwatch</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --panel2:#f0f2f5; --line:#e2e5ea; --text:#1b1f24; --muted:#6a7380;
+  --accent:#2f6fde; --accent-soft:#e3ecfc; --good:#1f9d55; --warn:#c77700; --bad:#d23c3c; --bad-soft:#fde8e8;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1216; --panel:#171b21; --panel2:#1e232b; --line:#2a313b; --text:#e6e9ee; --muted:#8b95a3;
+  --accent:#5b93f0; --accent-soft:#1d2b45; --good:#3cc47c; --warn:#e5a33a; --bad:#ef6464; --bad-soft:#3a1c1e;
+  --shadow:none; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+header h1{font-size:20px;margin:0;display:flex;align-items:center;gap:8px}
+header h1 img{width:26px;height:26px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-left:auto}
+.stats b{color:var(--text);font-variant-numeric:tabular-nums}
+.warnbar{background:var(--bad-soft);color:var(--bad);padding:8px 12px;border-radius:8px;margin-bottom:12px;display:none}
+.origins{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.ocard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow);text-align:left;position:relative;overflow:hidden}
+.ocard.on{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.ocard .t{font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ocard .n{color:var(--muted);font-size:12px;margin-top:4px;font-variant-numeric:tabular-nums}
+.ocard .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);opacity:.7}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.priv{background:var(--good)} .pub{background:var(--warn)} .semi{background:var(--accent)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input[type=search],select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit}
+input[type=search]{flex:1;min-width:200px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .c{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.bulk{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.bulk.show{display:flex}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.danger{color:var(--bad)} .btn.danger:hover{border-color:var(--bad)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.solid-danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--panel2);position:sticky;top:0;user-select:none;white-space:nowrap}
+th.s{cursor:pointer} th.s:hover{color:var(--text)} th .arr{font-size:10px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--panel2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.name{font-weight:500;word-break:break-word}
+.sub{color:var(--muted);font-size:12px;margin-top:2px;word-break:break-all}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 7px;font-size:12px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.state{font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.st-up{color:var(--good)} .st-dl{color:var(--accent)} .st-stop{color:var(--muted)} .st-err{color:var(--bad)} .st-q{color:var(--warn)}
+.prog{height:4px;background:var(--line);border-radius:2px;margin-top:4px;width:70px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.ratio-low{color:var(--bad)} .ratio-mid{color:var(--warn)} .ratio-ok{color:var(--good)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.ib{border:1px solid transparent;background:none;border-radius:6px;padding:3px 6px;font-size:15px;line-height:1}
+.ib:hover{border-color:var(--line);background:var(--panel)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:0;max-width:640px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px}
+.dlg h2{margin:0 0 10px;font-size:17px}
+.dlg .list{max-height:180px;overflow:auto;background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.dlg .list div{padding:2px 0;word-break:break-word}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;cursor:pointer}
+.opt input{margin-top:2px}
+.opt.sel{border-color:var(--accent)}
+.opt.sel.bad{border-color:var(--bad);background:var(--bad-soft)}
+.note{font-size:13px;border-radius:8px;padding:8px 10px;margin:8px 0}
+.note.ok{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.note.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.foot{color:var(--muted);font-size:12px;margin-top:10px;text-align:right}
+.hide-md{}
+@media (max-width:1100px){.hide-md{display:none}}
+@media (max-width:760px){
+  .wrap{padding:12px}
+  .stats{margin-left:0;gap:4px 14px}
+  .origins{grid-template-columns:1fr 1fr;gap:6px}
+  .ocard{padding:7px 9px} .ocard .t{font-size:13px} .ocard .n{font-size:11px;margin-top:2px}
+  .ocard .n + .n{display:none}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border-bottom:1px solid var(--line);padding:10px 12px;position:relative}
+  td{border:none;padding:2px 0}
+  td.cb{position:absolute;right:12px;top:10px;width:auto}
+  td.nm{padding-right:30px}
+  td.num{text-align:left;display:inline-block;width:auto;margin-right:12px;font-size:13px}
+  td.num[data-l]::before{content:attr(data-l) " ";color:var(--muted)}
+  td.or,td.stc{display:inline-block;width:auto;margin-right:8px}
+  .acts{justify-content:flex-start;margin-top:4px}
+  .hide-md{display:inline-block}
+  .hide-sm{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><img src="icon.svg" alt="">seedwatch</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+  <div class="warnbar" id="warn"></div>
+  <div class="origins" id="origins"></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Buscar por nome, pasta, título…">
+    <select id="via"><option value="">Todos os apps</option></select>
+    <div class="chips" id="states"></div>
+  </div>
+  <div class="bulk" id="bulk">
+    <b id="selcount"></b>
+    <button class="btn" data-bulk="stop">⏸ Pausar</button>
+    <button class="btn" data-bulk="start">▶ Retomar</button>
+    <button class="btn" data-bulk="reannounce">📣 Reanunciar</button>
+    <button class="btn" data-bulk="recheck">🔍 Verificar</button>
+    <button class="btn danger" data-bulk="delete">🗑 Remover</button>
+    <button class="btn" id="clearsel" style="margin-left:auto">Limpar seleção</button>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th style="width:32px"><input type="checkbox" id="all" aria-label="Selecionar todos"></th>
+        <th class="s" data-k="name">Nome</th>
+        <th class="s" data-k="origin">Origem</th>
+        <th class="s" data-k="state">Estado</th>
+        <th class="s num" data-k="size">Tamanho</th>
+        <th class="s num" data-k="ratio">Ratio</th>
+        <th class="s num" data-k="uploaded">Enviado</th>
+        <th class="s num hide-md" data-k="upspeed">↑</th>
+        <th class="s num hide-md" data-k="seeding_time">Semeando há</th>
+        <th class="s num hide-md" data-k="added_on">Adicionado</th>
+        <th class="num">Ações</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">Nada por aqui.</div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<dialog id="del"><div class="dlg">
+  <h2 id="delTitle">Remover torrent</h2>
+  <div class="list" id="delList"></div>
+  <div id="delCheck" class="note warn">Verificando os arquivos no disco…</div>
+  <label class="opt sel" id="optKeep"><input type="radio" name="df" value="0" checked>
+    <div><b>Só tirar do qBittorrent</b><div class="sub">Para de semear e some da lista. Os arquivos ficam no disco.</div></div></label>
+  <label class="opt" id="optFiles"><input type="radio" name="df" value="1">
+    <div><b>Tirar e apagar os arquivos do torrent</b><div class="sub" id="optFilesSub">Apaga os arquivos da pasta de download. Não tem lixeira.</div></div></label>
+  <div class="row"><button class="btn" id="delCancel">Cancelar</button><button class="btn solid-danger" id="delOk">Remover</button></div>
+</div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = {get(k,d){try{return JSON.parse(localStorage.getItem("sw."+k)) ?? d}catch{return d}}, set(k,v){try{localStorage.setItem("sw."+k,JSON.stringify(v))}catch{}}};
+
+const S = {data:null, sel:new Set(), origin:LS.get("origin",""), via:LS.get("via",""), st:LS.get("st","all"),
+           sort:LS.get("sort",{k:"added_on",d:-1}), q:""};
+
+function bytes(n){ if(n==null) return "–"; const u=["B","KB","MB","GB","TB"]; let i=0; n=+n; while(n>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(n<10?2:n<100?1:0):n)+" "+u[i]; }
+function speed(n){ return n>0 ? bytes(n)+"/s" : "–"; }
+function dur(s){ if(!s||s<0) return "–"; const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return d? d+"d "+h+"h" : h? h+"h "+m+"min" : m+"min"; }
+function ago(ts){ if(!ts||ts<0) return "–"; return dur(Date.now()/1000-ts); }
+function date(ts){ if(!ts||ts<0) return "–"; return new Date(ts*1000).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit"}); }
+
+const STATES = {
+  uploading:["Semeando","st-up","up"], forcedUP:["Semeando (forçado)","st-up","up"], stalledUP:["Semeando (ocioso)","st-up","up"],
+  queuedUP:["Na fila (seed)","st-q","up"], checkingUP:["Verificando","st-q","chk"], stoppedUP:["Pausado","st-stop","stop"], pausedUP:["Pausado","st-stop","stop"],
+  downloading:["Baixando","st-dl","dl"], forcedDL:["Baixando (forçado)","st-dl","dl"], stalledDL:["Baixando (sem peers)","st-dl","dl"], metaDL:["Buscando metadados","st-dl","dl"],
+  forcedMetaDL:["Buscando metadados","st-dl","dl"], queuedDL:["Na fila","st-q","dl"], checkingDL:["Verificando","st-q","chk"], stoppedDL:["Pausado (incompleto)","st-stop","stop"], pausedDL:["Pausado (incompleto)","st-stop","stop"],
+  error:["Erro","st-err","err"], missingFiles:["Arquivos ausentes","st-err","err"], moving:["Movendo","st-q","chk"], checkingResumeData:["Carregando","st-q","chk"], unknown:["?","st-stop","stop"],
+};
+const st = s => STATES[s] || [s,"st-stop","stop"];
+const isStopped = t => st(t.state)[2]==="stop";
+const FILTERS = [["all","Todos",()=>true],["up","Semeando",t=>st(t.state)[2]==="up"],["dl","Baixando",t=>st(t.state)[2]==="dl"],
+  ["stop","Pausados",t=>st(t.state)[2]==="stop"],["err","Com erro",t=>st(t.state)[2]==="err"],["low","Ratio < 1",t=>t.progress>=1&&t.ratio<1]];
+const privDot = p => `<span class="dot ${p==="private"?"priv":p==="semiPrivate"?"semi":"pub"}" title="${p==="private"?"Privado":p==="semiPrivate"?"Semi-privado":"Público"}"></span>`;
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+
+async function load(){
+  try{
+    const r = await fetch("api/torrents"); const j = await r.json();
+    if(!r.ok) throw new Error(j.error||r.status);
+    S.data = j; render();
+    const errs = Object.entries(j.arr_errors||{});
+    $("#warn").style.display = errs.length ? "block" : "none";
+    $("#warn").textContent = errs.map(([a,e])=>`${a}: ${e}`).join(" · ");
+  }catch(e){ $("#warn").style.display="block"; $("#warn").textContent="Erro ao falar com o qBittorrent: "+e.message; }
+}
+
+function itemLink(it){ if(!it||!it.path) return ""; return `${location.protocol}//${location.hostname}:${it.port}${it.path}`; }
+
+function filtered(){
+  const ts = S.data.torrents, q = S.q.toLowerCase(), f = FILTERS.find(x=>x[0]===S.st)[2];
+  return ts.filter(t => (!S.origin || t.origin.name===S.origin) && (!S.via || t.origin.via===S.via) && f(t) &&
+    (!q || (t.name+" "+t.save_path+" "+(t.origin.item?.title||"")+" "+t.origin.name).toLowerCase().includes(q)));
+}
+
+function sortKey(t,k){ if(k==="origin") return t.origin.name.toLowerCase(); if(k==="name") return t.name.toLowerCase(); if(k==="state") return st(t.state)[0]; return t[k] ?? 0; }
+
+function render(){
+  const ts = S.data.torrents;
+  // topo
+  const tot = ts.reduce((a,t)=>(a.size+=t.size,a.up+=t.uploaded,a.dl+=t.downloaded,a),{size:0,up:0,dl:0});
+  const tr = S.data.transfer||{};
+  $("#stats").innerHTML = `<span><b>${ts.length}</b> torrents</span><span><b>${bytes(tot.size)}</b> no disco</span>
+    <span>enviado <b>${bytes(tot.up)}</b></span><span>↓ <b>${speed(tr.dl_info_speed)}</b></span><span>↑ <b>${speed(tr.up_info_speed)}</b></span>`;
+  // cards de origem
+  const og = {};
+  for(const t of ts){ const o=og[t.origin.name] ||= {n:0,size:0,up:0,dl:0,priv:t.origin.privacy,ratios:0}; o.n++; o.size+=t.size; o.up+=t.uploaded; o.dl+=t.downloaded; o.ratios+=t.ratio; }
+  const maxSize = Math.max(...Object.values(og).map(o=>o.size),1);
+  $("#origins").innerHTML = Object.entries(og).sort((a,b)=>b[1].size-a[1].size).map(([name,o]) =>
+    `<button class="ocard ${S.origin===name?"on":""}" data-o="${esc(name)}">
+      <div class="t">${privDot(o.priv)}${esc(name)}</div>
+      <div class="n">${o.n} torrent${o.n>1?"s":""} · ${bytes(o.size)}</div>
+      <div class="n">enviado ${bytes(o.up)} · ratio médio ${(o.ratios/o.n).toFixed(2)}</div>
+      <span class="bar" style="width:${(o.size/maxSize*100).toFixed(1)}%"></span></button>`).join("");
+  // apps
+  const vias = [...new Set(ts.map(t=>t.origin.via))].sort();
+  const vs = $("#via"); const cur = S.via;
+  if(vs.dataset.k !== vias.join("|")+"#"+cur) vs.dataset.k = vias.join("|")+"#"+cur, vs.innerHTML =`<option value="">Todos os apps</option>` + vias.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("");
+  // chips de estado (contagem dentro dos outros filtros)
+  const base = ts.filter(t => (!S.origin||t.origin.name===S.origin) && (!S.via||t.origin.via===S.via));
+  $("#states").innerHTML = FILTERS.map(([k,l,f]) => { const c=base.filter(f).length; return (k==="all"||c)? `<button class="chip ${S.st===k?"on":""}" data-st="${k}">${l}<span class="c">${c}</span></button>`:"" }).join("");
+  // tabela
+  const list = filtered(); const {k,d} = S.sort;
+  list.sort((a,b)=>{ const x=sortKey(a,k), y=sortKey(b,k); return (x<y?-1:x>y?1:0)*d; });
+  document.querySelectorAll("th.s").forEach(th=>{ th.querySelector(".arr")?.remove(); if(th.dataset.k===k) th.insertAdjacentHTML("beforeend",` <span class="arr">${d>0?"▲":"▼"}</span>`); });
+  const alive = new Set(ts.map(t=>t.hash)); for(const h of [...S.sel]) if(!alive.has(h)) S.sel.delete(h);
+  $("#rows").innerHTML = list.map(row).join("");
+  $("#empty").style.display = list.length ? "none" : "block";
+  $("#all").checked = list.length>0 && list.every(t=>S.sel.has(t.hash));
+  updateBulk();
+  const age = S.data.arr_at ? Math.round((S.data.now-S.data.arr_at)/60) : null;
+  $("#foot").textContent = `${list.length} de ${ts.length} visíveis · histórico do Radarr/Sonarr/Lidarr/Prowlarr ${age==null?"carregando…":"lido há "+age+" min"}`;
+}
+
+function row(t){
+  const o = t.origin, [sl,sc] = st(t.state), il = itemLink(o.item);
+  const rc = t.progress<1 ? "" : t.ratio<0.5?"ratio-low":t.ratio<1?"ratio-mid":"ratio-ok";
+  const howTitle = {arr:`Indexador informado pelo ${o.via}`,prowlarr:"Grab manual pelo Prowlarr",tracker:`Deduzido pelo tracker (${o.tracker||"?"})`}[o.how]||"";
+  return `<tr data-h="${t.hash}">
+    <td class="cb"><input type="checkbox" data-sel="${t.hash}" ${S.sel.has(t.hash)?"checked":""} aria-label="Selecionar"></td>
+    <td class="nm"><div class="name">${esc(t.name)}</div>
+      <div class="sub">${o.item?.title ? (il?`<a href="${esc(il)}" target="_blank" rel="noopener">${esc(o.via)}: ${esc(o.item.title)}</a>`:esc(o.via)+": "+esc(o.item.title)) : esc(o.via)} · ${esc(t.save_path)}</div></td>
+    <td class="or"><span class="badge" title="${esc(howTitle)}">${privDot(o.privacy)}${esc(o.name)}</span>
+      ${o.link?` <a href="${esc(o.link)}" target="_blank" rel="noopener noreferrer" title="Abrir a página do torrent">↗</a>`:""}
+      <div class="sub hide-sm">${esc(o.tracker||"")}</div></td>
+    <td class="stc"><span class="state ${sc}">${sl}</span>${t.progress<1?`<div class="prog"><i style="width:${(t.progress*100).toFixed(1)}%"></i></div><div class="sub">${(t.progress*100).toFixed(1)}%${t.dlspeed?" · "+speed(t.dlspeed):""}</div>`:""}</td>
+    <td class="num" data-l="">${bytes(t.size)}</td>
+    <td class="num ${rc}" data-l="ratio">${t.ratio.toFixed(2)}</td>
+    <td class="num" data-l="enviado">${bytes(t.uploaded)}</td>
+    <td class="num hide-md" data-l="↑">${speed(t.upspeed)}</td>
+    <td class="num hide-md" data-l="semeando">${dur(t.seeding_time)}</td>
+    <td class="num hide-md" data-l="add" title="${new Date(t.added_on*1000).toLocaleString("pt-BR")}">${date(t.added_on)}</td>
+    <td><div class="acts">
+      ${isStopped(t)?`<button class="ib" data-a="start" title="Retomar">▶</button>`:`<button class="ib" data-a="stop" title="Pausar">⏸</button>`}
+      <button class="ib" data-a="delete" title="Remover">🗑</button></div></td></tr>`;
+}
+
+function updateBulk(){ const n=S.sel.size; $("#bulk").classList.toggle("show",n>0); $("#selcount").textContent = `${n} selecionado${n>1?"s":""}`; }
+
+async function act(action, hashes, deleteFiles=false){
+  const r = await fetch("api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,hashes,deleteFiles})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ toast("Falhou: "+(j.error||r.status)); return false; }
+  const n=hashes.length, s=n>1?"s":"";
+  toast({stop:`${n} torrent${s} pausado${s}`,start:`${n} torrent${s} retomado${s}`,recheck:`Verificando ${n}`,reannounce:`Reanunciado${s}`,delete:`${n} removido${s}`}[action]);
+  // o qBit leva ~1s pra refletir o novo estado: atualiza a tela na hora e só depois relê
+  const hs = new Set(hashes);
+  if(action==="delete") S.data.torrents = S.data.torrents.filter(t=>!hs.has(t.hash));
+  else if(action==="stop"||action==="start") for(const t of S.data.torrents) if(hs.has(t.hash))
+    t.state = action==="stop" ? (t.progress>=1?"stoppedUP":"stoppedDL") : (t.progress>=1?"stalledUP":"stalledDL");
+  render(); S.hold = Date.now()+1500; setTimeout(load,1600); return true;
+}
+
+// ---- remover
+let delHashes = [];
+async function openDelete(hashes){
+  delHashes = hashes;
+  const byH = Object.fromEntries(S.data.torrents.map(t=>[t.hash,t]));
+  $("#delTitle").textContent = hashes.length>1 ? `Remover ${hashes.length} torrents` : "Remover torrent";
+  $("#delList").innerHTML = hashes.map(h=>`<div>${esc(byH[h]?.name||h)} <span class="sub">${bytes(byH[h]?.size)}</span></div>`).join("");
+  document.querySelector('input[name=df][value="0"]').checked = true; syncOpt();
+  const chk = $("#delCheck"); chk.className="note warn"; chk.textContent="Verificando os arquivos no disco…";
+  $("#del").showModal();
+  let linked=0, unique=0, missing=0, uniqSize=0, failed=0;
+  await Promise.all(hashes.map(async h=>{
+    try{ const r=await fetch("api/files?hash="+h); const j=await r.json(); if(!r.ok) throw 0;
+      linked+=j.linked; unique+=j.unique; missing+=j.missing;
+      uniqSize += j.files.filter(f=>f.nlink===1).reduce((a,f)=>a+f.size,0);
+    }catch{ failed++; }
+  }));
+  if(delHashes!==hashes) return;
+  if(failed){ chk.className="note warn"; chk.textContent="Não consegui conferir os arquivos de "+failed+" torrent(s)."; }
+  else if(unique===0 && linked>0){ chk.className="note ok"; chk.innerHTML=`✓ Os ${linked} arquivo(s) têm cópia por hardlink (a biblioteca do Radarr/Sonarr). Apagar os arquivos do torrent <b>não apaga</b> o que está na biblioteca e libera pouco espaço.`; }
+  else if(unique>0){ chk.className="note bad"; chk.innerHTML=`⚠ ${unique} arquivo(s) (${bytes(uniqSize)}) <b>só existem aqui</b>, sem cópia na biblioteca. Apagar os arquivos é definitivo.`+(linked?` Outros ${linked} têm hardlink.`:""); }
+  else if(missing){ chk.className="note warn"; chk.textContent="Os arquivos não foram encontrados no disco (talvez já apagados ou HD desmontado)."; }
+  else { chk.className="note warn"; chk.textContent="Torrent sem arquivos baixados."; }
+}
+function syncOpt(){ const v=document.querySelector("input[name=df]:checked").value; $("#optKeep").className="opt"+(v==="0"?" sel":""); $("#optFiles").className="opt"+(v==="1"?" sel bad":""); $("#delOk").textContent = v==="1"?"Remover e apagar arquivos":"Remover"; }
+document.querySelectorAll("input[name=df]").forEach(i=>i.addEventListener("change",syncOpt));
+$("#delCancel").onclick = ()=>{ delHashes=[]; $("#del").close(); };
+$("#delOk").onclick = async ()=>{
+  const files = document.querySelector("input[name=df]:checked").value==="1";
+  const hs = delHashes; $("#delOk").disabled = true;
+  if(await act("delete",hs,files)){ hs.forEach(h=>S.sel.delete(h)); $("#del").close(); }
+  $("#delOk").disabled = false;
+};
+
+// ---- eventos
+$("#origins").onclick = e=>{ const b=e.target.closest("[data-o]"); if(!b) return; S.origin = S.origin===b.dataset.o?"":b.dataset.o; LS.set("origin",S.origin); render(); };
+$("#states").onclick = e=>{ const b=e.target.closest("[data-st]"); if(!b) return; S.st=b.dataset.st; LS.set("st",S.st); render(); };
+$("#via").onchange = e=>{ S.via=e.target.value; LS.set("via",S.via); render(); };
+$("#q").oninput = e=>{ S.q=e.target.value; render(); };
+document.querySelector("thead").onclick = e=>{ const th=e.target.closest("th.s"); if(!th) return; const k=th.dataset.k;
+  S.sort = S.sort.k===k ? {k,d:-S.sort.d} : {k,d:["name","origin","state"].includes(k)?1:-1}; LS.set("sort",S.sort); render(); };
+$("#all").onchange = e=>{ for(const t of filtered()) e.target.checked?S.sel.add(t.hash):S.sel.delete(t.hash); render(); };
+$("#rows").onchange = e=>{ const h=e.target.dataset.sel; if(!h) return; e.target.checked?S.sel.add(h):S.sel.delete(h); updateBulk(); $("#all").checked = filtered().every(t=>S.sel.has(t.hash)); };
+$("#rows").onclick = e=>{ const b=e.target.closest("[data-a]"); if(!b) return; const h=b.closest("tr").dataset.h;
+  if(b.dataset.a==="delete") openDelete([h]); else act(b.dataset.a,[h]); };
+$("#bulk").onclick = e=>{ const b=e.target.closest("[data-bulk]"); if(!b) return; const hs=[...S.sel];
+  if(b.dataset.bulk==="delete") openDelete(hs); else act(b.dataset.bulk,hs); };
+$("#clearsel").onclick = ()=>{ S.sel.clear(); render(); };
+
+load();
+setInterval(()=>{ if(!document.hidden && !$("#del").open && !(S.hold>Date.now())) load(); }, 5000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(); });
+</script>
+</body>
+</html>

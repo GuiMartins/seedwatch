@@ -1,0 +1,51 @@
+name: seedwatch
+services:
+  seedwatch:
+    image: ghcr.io/guimartins/seedwatch:latest
+    container_name: seedwatch
+    network_mode: host   # qBit libera auth pra LAN; *arr em 127.0.0.1
+    restart: unless-stopped
+    environment:
+      PORT: "8995"
+      TZ: America/Sao_Paulo
+      # QBIT_URL: http://192.168.31.172:8181   # padrão: IP da LAN + 8181
+      # QBIT_USER / QBIT_PASS: só se o WebUI exigir login
+    volumes:
+      # só o config.xml de cada app (API key), read-only
+      - /DATA/AppData/radarr/config/config.xml:/appdata/radarr/config/config.xml:ro
+      - /DATA/AppData/sonarr/config/config.xml:/appdata/sonarr/config/config.xml:ro
+      - /DATA/AppData/lidarr/config/config.xml:/appdata/lidarr/config/config.xml:ro
+      - /DATA/AppData/prowlarr/config/config.xml:/appdata/prowlarr/config/config.xml:ro
+      # discos, read-only, pra conferir hardlink antes de apagar arquivos
+      - type: bind
+        source: /media
+        target: /media
+        read_only: true
+        bind:
+          propagation: rslave
+      - type: bind
+        source: /DATA
+        target: /DATA
+        read_only: true
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  id: com.guimartins.seedwatch
+  main: seedwatch
+  description:
+    en_US: See where each torrent came from (indexer, tracker, Radarr/Sonarr/Lidarr), ratio and seeding, and pause or remove torrents.
+    pt_BR: Veja de onde veio cada torrent (indexador, tracker, Radarr/Sonarr/Lidarr), ratio e seed, e pause ou remova torrents.
+  tagline:
+    en_US: Torrent origins and seeding dashboard for qBittorrent
+    pt_BR: Origem dos torrents e painel de seed do qBittorrent
+  developer: GuiMartins
+  author: GuiMartins
+  icon: https://raw.githubusercontent.com/GuiMartins/seedwatch/main/Apps/seedwatch/icon.svg
+  thumbnail: ""
+  title:
+    en_US: seedwatch
+  category: Utilities
+  port_map: "8995"
+  scheme: http
+  index: /
