@@ -193,7 +193,8 @@ const STATES = {
 const st = s => STATES[s] || [s,"st-stop","stop"];
 const isStopped = t => st(t.state)[2]==="stop";
 const FILTERS = [["all","Todos",()=>true],["up","Semeando",t=>st(t.state)[2]==="up"],["dl","Baixando",t=>st(t.state)[2]==="dl"],
-  ["stop","Pausados",t=>st(t.state)[2]==="stop"],["err","Com erro",t=>st(t.state)[2]==="err"],["low","Ratio < 1",t=>t.progress>=1&&t.ratio<1]];
+  ["stop","Pausados",t=>st(t.state)[2]==="stop"],["err","Com erro",t=>st(t.state)[2]==="err"],["r2","Ratio ≥ 2",t=>t.progress>=1&&t.ratio>=2]];
+if(!FILTERS.some(f=>f[0]===S.st)) S.st="all";
 const privDot = p => `<span class="dot ${p==="private"?"priv":p==="semiPrivate"?"semi":"pub"}" title="${p==="private"?"Privado":p==="semiPrivate"?"Semi-privado":"Público"}"></span>`;
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
@@ -230,7 +231,11 @@ function render(){
   const og = {};
   for(const t of ts){ const o=og[t.origin.name] ||= {n:0,size:0,up:0,dl:0,priv:t.origin.privacy,ratios:0}; o.n++; o.size+=t.size; o.up+=t.uploaded; o.dl+=t.downloaded; o.ratios+=t.ratio; }
   const maxSize = Math.max(...Object.values(og).map(o=>o.size),1);
-  $("#origins").innerHTML = Object.entries(og).sort((a,b)=>b[1].size-a[1].size).map(([name,o]) =>
+  const ratioAll = ts.length ? ts.reduce((a,t)=>a+t.ratio,0)/ts.length : 0;
+  $("#origins").innerHTML = `<button class="ocard ${S.origin?"":"on"}" data-o="">
+      <div class="t">Todos os trackers</div>
+      <div class="n">${ts.length} torrents · ${bytes(tot.size)}</div>
+      <div class="n">enviado ${bytes(tot.up)} · ratio médio ${ratioAll.toFixed(2)}</div></button>` + Object.entries(og).sort((a,b)=>b[1].size-a[1].size).map(([name,o]) =>
     `<button class="ocard ${S.origin===name?"on":""}" data-o="${esc(name)}">
       <div class="t">${privDot(o.priv)}${esc(name)}</div>
       <div class="n">${o.n} torrent${o.n>1?"s":""} · ${bytes(o.size)}</div>
